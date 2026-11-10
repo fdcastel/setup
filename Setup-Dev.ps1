@@ -126,8 +126,11 @@ New-ItemProperty HKCU:\Software\TortoiseGit -Force -Name 'ContextMenuExtEntriesH
 New-ItemProperty HKCU:\Software\TortoiseGit -Force -Name Diff  -PropertyType String -Value '"C:\Program Files\Beyond Compare 5\BComp.exe" %base %mine /title1=%bname /title2=%yname /leftreadonly' | Out-Null
 New-ItemProperty HKCU:\Software\TortoiseGit -Force -Name Merge -PropertyType String -Value '"C:\Program Files\Beyond Compare 5\BComp.exe" %mine %theirs %base %merged /title1=%yname /title2=%tname /title3=%bname /title4=%mname' | Out-Null
 
-# Install Visual Studio Code, GitHub CLI and Claude Code
-choco upgrade vscode gh claude-code -y
+# Install Visual Studio Code and GitHub CLI
+choco upgrade vscode gh -y
+
+# Install Claude Code (native installer)
+Invoke-RestMethod https://claude.ai/install.ps1 | Invoke-Expression
 
 # Download Claude settings and merge them with the current user's settings
 $claudeConfigDir = Join-Path -Path $env:USERPROFILE -ChildPath '.claude'
