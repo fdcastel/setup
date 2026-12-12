@@ -5,11 +5,12 @@ Param()
 
 $ErrorActionPreference = 'Stop'
 
-function Get-LatestPowerShellRelease {
-    $uri = 'https://api.github.com/repos/PowerShell/PowerShell/releases/latest'
+function Get-PowerShellReleases {
+    $uri = 'https://api.github.com/repos/PowerShell/PowerShell/releases?per_page=100'
     $headers = @{ 'User-Agent' = 'PowerShell' }
-    Write-Verbose "Querying latest PowerShell release from GitHub: $uri"
-    Invoke-RestMethod -Uri $uri -Headers $headers -UseBasicParsing
+    Write-Verbose "Querying PowerShell releases from GitHub: $uri"
+    # Wrap in @() so PowerShell 5.1 enumerates the JSON array returned by Invoke-RestMethod
+    @(Invoke-RestMethod -Uri $uri -Headers $headers -UseBasicParsing)
 }
 
 function Get-MsiAssetForRelease {
@@ -18,12 +19,22 @@ function Get-MsiAssetForRelease {
         $Release,
 
         [Parameter(Mandatory = $true)]
-        [ValidateSet('x64','x86')]
+        [ValidateSet('x64','x86','arm64')]
         [string]$Architecture
     )
 
     $pattern = "win-$Architecture\.msi$"
-    $release.assets | Where-Object { $_.name -match $pattern } | Select-Object -First 1
+    $Release.assets | Where-Object { $_.name -match $pattern } | Select-Object -First 1
+}
+
+function Get-WindowsArchitecture {
+    # PROCESSOR_ARCHITEW6432 is set when running a 32-bit process on a 64-bit OS
+    $nativeArchitecture = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
+    switch ($nativeArchitecture) {
+        'ARM64' { 'arm64' }
+        'AMD64' { 'x64' }
+        default { 'x86' }
+    }
 }
 
 function Download-Asset {
@@ -64,17 +75,34 @@ function Install-MsiSilently {
     }
 }
 
-$release = Get-LatestPowerShellRelease
-if (-not $release) {
-    throw 'Unable to retrieve the latest PowerShell release information.'
+$releases = Get-PowerShellReleases
+if (-not $releases) {
+    throw 'Unable to retrieve PowerShell release information.'
 }
 
-$architecture = if ([Environment]::Is64BitOperatingSystem) { 'x64' } else { 'x86' }
-$asset = Get-MsiAssetForRelease -Release $release -Architecture $architecture
+$architecture = Get-WindowsArchitecture
+
+# PowerShell 7.7+ no longer ships MSI installers (only ZIP and MSIX). Pick the newest
+# stable release that still provides an MSI for this architecture (e.g. the 7.6 LTS line).
+$release = $null
+$asset = $null
+$candidates = $releases |
+    Where-Object { -not $_.prerelease -and -not $_.draft -and $_.tag_name -match '^v\d+\.\d+\.\d+$' } |
+    Sort-Object -Property @{ Expression = { [version]($_.tag_name.TrimStart('v')) } } -Descending
+foreach ($candidate in $candidates) {
+    $candidateAsset = Get-MsiAssetForRelease -Release $candidate -Architecture $architecture
+    if ($candidateAsset) {
+        $release = $candidate
+        $asset = $candidateAsset
+        break
+    }
+}
 
 if (-not $asset) {
-    throw "Unable to find a PowerShell MSI asset for architecture '$architecture' in release $($release.tag_name)."
+    throw "Unable to find a PowerShell MSI asset for architecture '$architecture' in any recent stable release."
 }
+
+Write-Host "Selected PowerShell $($release.tag_name) ($($asset.name))."
 
 $destinationPath = Join-Path -Path $env:TEMP -ChildPath $asset.name
 Download-Asset -Url $asset.browser_download_url -Destination $destinationPath
