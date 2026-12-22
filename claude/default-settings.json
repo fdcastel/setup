@@ -8,5 +8,6 @@
     "defaultMode": "bypassPermissions"
   },
   "effortLevel": "high",
+  "cleanupPeriodDays": 120,
   "skipDangerousModePermissionPrompt": true
 }
