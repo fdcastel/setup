@@ -14,7 +14,8 @@ iwr 'https://tinyurl.com/Setup-first' -UseBasicParsing | iex
 ## Setup-Dev
 
 ```powershell
-iwr 'https://raw.githubusercontent.com/fdcastel/setup/master/Setup-Dev.ps1' -UseBasicParsing | iex
+# PowerShell 7.5 or later, as administrator
+irm 'https://raw.githubusercontent.com/fdcastel/setup/master/Setup-Dev.ps1' | iex
 ```
 
 
