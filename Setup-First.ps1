@@ -74,9 +74,10 @@ Get-NetFirewallRule -Name 'FPS-ICMP*' | Set-NetFirewallRule -Enabled:True
 }
 
 # Autorun for cmd (set console foreground color to yellow if is admin)
+# VER resets the exit code: COLOR fails when the output is captured, and every captured cmd would return 1
 $HKCUCommandProcessor = 'HKCU:\Software\Microsoft\Command Processor'
 mkdir $HKCUCommandProcessor -Force | Out-Null    # Windows 1803 clean install doesn't have this key
-Set-ItemProperty -path $HKCUCommandProcessor -Name 'AutoRun' -Value 'OPENFILES > NUL 2>&1 & IF NOT ERRORLEVEL 1 COLOR E'
+Set-ItemProperty -path $HKCUCommandProcessor -Name 'AutoRun' -Value '(OPENFILES > NUL 2>&1 && COLOR E) & VER > NUL'
 
 # Autorun for PowerShell (set console foreground color to yellow if is admin)
 New-Item $profile -ItemType File -Force | Out-Null
