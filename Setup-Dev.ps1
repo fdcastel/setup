@@ -278,11 +278,17 @@ function Get-T3ConnectState {
 }
 
 function Connect-T3 {
-    # Signs in here, in the browser. The service only applies it when it restarts.
+    # Signs in here, in the browser. 'up' also installs the relay client without asking ('connect link' asks),
+    # and restarts the service, which only then applies the sign-in.
     if ((Get-T3ConnectState) -eq 'off') {
-        Invoke-Native t3 'connect', 'link'
+        Invoke-Native t3 'up', '--connect', '--yes'
     }
-    Invoke-Native t3 'service', 'restart'
+    if ((Get-T3ConnectState) -eq 'off') {
+        Invoke-Native t3 'connect', 'link'      # T3 Connect was on, but its sign-in was lost: 'up' changes nothing
+    }
+    if ((Get-T3ConnectState) -ne 'linked') {
+        Invoke-Native t3 'service', 'restart'
+    }
 
     Write-Host 'Waiting for T3 Connect...'
     foreach ($attempt in 1..30) {
