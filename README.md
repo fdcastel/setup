@@ -20,14 +20,6 @@ irm 'https://raw.githubusercontent.com/fdcastel/setup/master/Setup-Dev.ps1' | ie
 
 
 
-## Setup-Python
-
-```powershell
-iwr 'https://raw.githubusercontent.com/fdcastel/setup/master/Setup-Python.ps1' -UseBasicParsing | iex
-```
-
-
-
 ## Upgrade-Powershell
 
 ```powershell
